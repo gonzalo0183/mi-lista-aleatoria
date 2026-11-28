@@ -4,73 +4,138 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#172554">
 <title>Mi Lista Aleatoria</title>
+
 <style>
-body{font-family:Arial;background:#f1f5f9;margin:0;padding:18px;color:#172033}
-main{background:white;padding:20px;border-radius:18px;max-width:480px;margin:auto}
-h2{margin-top:0}
-textarea,input{box-sizing:border-box;width:100%;padding:12px;border:1px solid #ccc;border-radius:10px;font-size:16px}
-button{width:100%;padding:14px;margin-top:10px;border:0;border-radius:10px;background:#1d4ed8;color:white;font-size:16px;font-weight:bold}
+*{box-sizing:border-box}
+body{
+ margin:0;padding:20px 14px;
+ background:#f1f5f9;color:#172033;
+ font-family:system-ui,Arial,sans-serif
+}
+main{
+ max-width:480px;margin:auto;background:white;
+ padding:22px;border-radius:20px;
+ box-shadow:0 5px 25px #0000000c
+}
+h1{font-size:25px;margin:0 0 5px}
+h3{margin-top:24px}
+.sub{color:#64748b;font-size:13px}
+textarea,input[type=text]{
+ width:100%;padding:12px;
+ border:1px solid #cbd5e1;border-radius:10px;
+ font:inherit;font-size:16px
+}
+textarea{min-height:145px;resize:vertical}
+button{
+ width:100%;padding:14px;margin-top:10px;
+ border:0;border-radius:11px;
+ font-size:15px;font-weight:650;
+ background:#1d4ed8;color:white;cursor:pointer
+}
+button:disabled{opacity:.4;cursor:not-allowed}
 .gray{background:#e2e8f0;color:#172033}
 .red{background:#fee2e2;color:#991b1b}
-.item{display:flex;align-items:center;gap:10px;padding:13px 0;border-bottom:1px solid #eee}
-.item input{width:22px;height:22px}
+.item{
+ display:flex;align-items:center;gap:10px;
+ padding:13px 2px;border-bottom:1px solid #e2e8f0
+}
+.item input{width:22px;height:22px;accent-color:#16a34a}
 .item span{flex:1;overflow-wrap:anywhere}
-.item button{width:38px;margin:0;padding:8px;background:#fee2e2;color:#991b1b}
-.done span{text-decoration:line-through;color:#999}
-.progress{height:9px;background:#ddd;border-radius:20px;margin:12px 0}
-#bar{height:9px;background:#16a34a;border-radius:20px;width:0}
-.small{font-size:13px;color:#64748b}
+.item.done span{text-decoration:line-through;color:#94a3b8}
+.delete{
+ width:38px;min-width:38px;margin:0;padding:8px;
+ background:#fee2e2;color:#991b1b
+}
+.progress{
+ height:9px;background:#e2e8f0;
+ border-radius:20px;margin:12px 0;overflow:hidden
+}
+#bar{height:100%;width:0;background:#16a34a}
+#success{
+ background:#dcfce7;color:#166534;
+ padding:14px;border-radius:12px;
+ text-align:center;margin-top:15px;font-weight:600
+}
+.small{font-size:12px;color:#94a3b8;text-align:center;margin-top:18px}
+.addrow{display:flex;gap:8px}
+.addrow input{flex:1;min-width:0}
+.addrow button{width:95px;flex-shrink:0;margin:0}
 </style>
 </head>
+
 <body>
 <main>
-<h2>🎲 Mi Lista Aleatoria</h2>
-<p class="small">Tu lista personal de opciones</p>
+<h1>🎲 Mi Lista Aleatoria</h1>
+<p class="sub">Organiza tus opciones y completa una por una.</p>
 
 <section id="setup">
-<h3>Crear lista</h3>
-<textarea id="entries" rows="7" placeholder="Una opción por línea"></textarea>
-<button id="start">🎲 Guardar y mezclar</button>
+<h3>Crear mi lista</h3>
+<p class="sub">Escribe una alternativa por línea:</p>
+<textarea id="entries" placeholder="Leer un libro&#10;Hacer ejercicio&#10;Estudiar inglés&#10;Ordenar mi escritorio"></textarea>
+<button id="start">🎲 Guardar lista y mezclar</button>
 </section>
 
 <section id="work" hidden>
-<p><b id="round"></b> <span id="count" class="small"></span></p>
+
+<div style="display:flex;justify-content:space-between;align-items:center;margin-top:18px">
+<strong id="round">Ronda 1</strong>
+<span id="count" class="sub"></span>
+</div>
+
 <div class="progress"><div id="bar"></div></div>
-<p class="small">Marca cada opción al completarla:</p>
+<p class="sub">Marca cada opción al completarla:</p>
+
 <div id="list"></div>
-<p id="success" hidden>🎉 ¡Completaste todas las opciones!</p>
+
+<div id="success" hidden>
+🎉 ¡Completaste todas las opciones!
+<br>¡Es hora de una nueva ronda!
+</div>
 
 <button id="again" disabled>🔀 Volver a randomizar</button>
 
 <h3>➕ Agregar alternativa</h3>
-<input id="newItem" placeholder="Escribe una nueva opción">
+<div class="addrow">
+<input id="newItem" type="text" placeholder="Nueva alternativa">
 <button id="add">Agregar</button>
+</div>
 
-<button class="gray" id="edit">Editar lista original</button>
+<h3>📝 Editar lista original</h3>
+<p class="sub">Puedes modificar todas las alternativas.</p>
+<button class="gray" id="edit">Editar todas las opciones</button>
 <button class="red" id="reset">Eliminar toda la lista</button>
 </section>
 
 <section id="editing" hidden>
 <h3>Editar alternativas</h3>
-<textarea id="editEntries" rows="8"></textarea>
+<p class="sub">Una alternativa por línea.</p>
+<textarea id="editEntries"></textarea>
 <button id="saveEdit">Guardar cambios</button>
 <button class="gray" id="cancelEdit">Cancelar</button>
 </section>
+
+<p class="small">💾 Guardado automático en este dispositivo.</p>
 </main>
 
 <script>
 (function(){
 "use strict";
 
-const KEY="lista_aleatoria_segura_v3";
+const KEY="mi_lista_aleatoria_v4";
 let data=null;
 
 const $=id=>document.getElementById(id);
 
 function save(){
- try{localStorage.setItem(KEY,JSON.stringify(data));}
- catch(e){alert("No se pudo guardar la lista.");}
+ try{
+  localStorage.setItem(KEY,JSON.stringify(data));
+  return true;
+ }catch(e){
+  alert("No se pudo guardar. Comprueba el almacenamiento del navegador.");
+  return false;
+ }
 }
 
 function shuffle(arr,previous){
@@ -79,8 +144,7 @@ function shuffle(arr,previous){
   let j=Math.floor(Math.random()*(i+1));
   [a[i],a[j]]=[a[j],a[i]];
  }
- if(previous && a.length>1 &&
-    a.every((v,i)=>v===previous[i])){
+ if(previous&&a.length>1&&a.every((v,i)=>v===previous[i])){
   a.push(a.shift());
  }
  return a;
@@ -101,9 +165,14 @@ function start(){
   return;
  }
 
- data={original,order:shuffle(original),checked:[],round:1};
- save();
- render();
+ data={
+  original,
+  order:shuffle(original),
+  checked:[],
+  round:1
+ };
+
+ if(save())render();
 }
 
 function render(){
@@ -111,10 +180,10 @@ function render(){
  $("list").innerHTML="";
 
  data.order.forEach((item,i)=>{
-  let row=document.createElement("div");
+  const row=document.createElement("div");
   row.className="item"+(data.checked[i]?" done":"");
 
-  let cb=document.createElement("input");
+  const cb=document.createElement("input");
   cb.type="checkbox";
   cb.checked=!!data.checked[i];
 
@@ -124,54 +193,65 @@ function render(){
    render();
   });
 
-  let span=document.createElement("span");
+  const span=document.createElement("span");
   span.textContent=item;
 
-  let del=document.createElement("button");
+  const del=document.createElement("button");
+  del.className="delete";
   del.textContent="✕";
-  del.title="Eliminar";
+  del.title="Eliminar alternativa";
+
   del.addEventListener("click",()=>{
-   if(!confirm("¿Eliminar "+item+"?"))return;
+   if(!confirm('¿Eliminar "'+item+'"?'))return;
+
    data.original.splice(data.original.indexOf(item),1);
    data.order.splice(i,1);
    data.checked.splice(i,1);
-   save();render();
+
+   save();
+   render();
   });
 
   row.append(cb,span,del);
   $("list").appendChild(row);
  });
 
- let total=data.order.length;
- let completed=data.checked.filter(Boolean).length;
- let finished=total>0&&completed===total;
+ const total=data.order.length;
+ const completed=data.checked.filter(Boolean).length;
+ const finished=total>0&&completed===total;
 
  $("round").textContent="Ronda "+data.round;
- $("count").textContent=completed+" de "+total;
+ $("count").textContent=completed+" de "+total+" completados";
  $("bar").style.width=(total?completed/total*100:0)+"%";
  $("success").hidden=!finished;
  $("again").disabled=!finished;
 }
 
 function add(){
- let item=$("newItem").value.trim();
+ const field=$("newItem");
+ const item=field.value.trim();
+
  if(!item)return alert("Escribe una alternativa.");
- if(data.original.includes(item))return alert("Esa opción ya existe.");
+ if(data.original.includes(item)){
+  return alert("Esa alternativa ya existe.");
+ }
 
  data.original.push(item);
  data.order.push(item);
  data.checked.push(false);
- $("newItem").value="";
- save();render();
+ field.value="";
+
+ if(save())render();
 }
 
 function newRound(){
  if(!data.checked.every(Boolean))return;
- let old=data.order;
- data.order=shuffle(data.original,old);
+
+ data.order=shuffle(data.original,data.order);
  data.checked=data.order.map(()=>false);
  data.round++;
- save();render();
+
+ if(save())render();
 }
 
 function editAll(){
@@ -180,26 +260,30 @@ function editAll(){
 }
 
 function saveEdit(){
- let updated=$("editEntries").value.split("\n")
+ const updated=$("editEntries").value.split("\n")
   .map(x=>x.trim()).filter(Boolean);
- if(!updated.length)return alert("Agrega al menos una opción.");
 
- let states=new Map();
+ if(!updated.length)return alert("Debe quedar al menos una opción.");
+
+ const states=new Map();
  data.order.forEach((x,i)=>states.set(x,!!data.checked[i]));
- let old=data.order;
+
+ const old=data.order;
 
  data.original=updated;
  data.order=[
   ...old.filter(x=>updated.includes(x)),
   ...updated.filter(x=>!old.includes(x))
  ];
+
  data.checked=data.order.map(x=>states.get(x)||false);
 
- save();render();
+ if(save())render();
 }
 
 function reset(){
- if(!confirm("¿Eliminar toda la lista?"))return;
+ if(!confirm("¿Eliminar toda la lista y su progreso?"))return;
+
  localStorage.removeItem(KEY);
  data=null;
  show("setup");
@@ -209,22 +293,29 @@ function reset(){
 $("start").addEventListener("click",start);
 $("again").addEventListener("click",newRound);
 $("add").addEventListener("click",add);
+
 $("newItem").addEventListener("keydown",e=>{
  if(e.key==="Enter")add();
 });
+
 $("edit").addEventListener("click",editAll);
 $("saveEdit").addEventListener("click",saveEdit);
 $("cancelEdit").addEventListener("click",render);
 $("reset").addEventListener("click",reset);
 
 try{
- let stored=localStorage.getItem(KEY);
+ const stored=localStorage.getItem(KEY);
  if(stored){
-  let d=JSON.parse(stored);
+  const d=JSON.parse(stored);
+
   if(d&&Array.isArray(d.original)&&
-     Array.isArray(d.order)&&Array.isArray(d.checked)&&
+     Array.isArray(d.order)&&
+     Array.isArray(d.checked)&&
      d.order.length===d.checked.length&&
-     Number.isInteger(d.round)){
+     Number.isInteger(d.round)&&
+     d.original.every(x=>typeof x==="string")&&
+     d.order.every(x=>typeof x==="string")&&
+     d.checked.every(x=>typeof x==="boolean")){
    data=d;
    render();
   }
