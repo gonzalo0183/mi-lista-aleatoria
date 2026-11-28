@@ -10,9 +10,8 @@
 <style>
 *{box-sizing:border-box}
 body{
- margin:0;padding:20px 14px;
- background:#f1f5f9;color:#172033;
- font-family:system-ui,Arial,sans-serif
+ margin:0;padding:20px 14px;background:#f1f5f9;
+ color:#172033;font-family:system-ui,Arial,sans-serif
 }
 main{
  max-width:480px;margin:auto;background:white;
@@ -23,16 +22,15 @@ h1{font-size:25px;margin:0 0 5px}
 h3{margin-top:24px}
 .sub{color:#64748b;font-size:13px}
 textarea,input[type=text]{
- width:100%;padding:12px;
- border:1px solid #cbd5e1;border-radius:10px;
- font:inherit;font-size:16px
+ width:100%;padding:12px;border:1px solid #cbd5e1;
+ border-radius:10px;font:inherit;font-size:16px
 }
 textarea{min-height:145px;resize:vertical}
 button{
  width:100%;padding:14px;margin-top:10px;
- border:0;border-radius:11px;
- font-size:15px;font-weight:650;
- background:#1d4ed8;color:white;cursor:pointer
+ border:0;border-radius:11px;font-size:15px;
+ font-weight:650;background:#1d4ed8;color:white;
+ cursor:pointer
 }
 button:disabled{opacity:.4;cursor:not-allowed}
 .gray{background:#e2e8f0;color:#172033}
@@ -54,14 +52,15 @@ button:disabled{opacity:.4;cursor:not-allowed}
 }
 #bar{height:100%;width:0;background:#16a34a}
 #success{
- background:#dcfce7;color:#166534;
- padding:14px;border-radius:12px;
- text-align:center;margin-top:15px;font-weight:600
+ background:#dcfce7;color:#166534;padding:14px;
+ border-radius:12px;text-align:center;
+ margin-top:15px;font-weight:600
 }
-.small{font-size:12px;color:#94a3b8;text-align:center;margin-top:18px}
 .addrow{display:flex;gap:8px}
 .addrow input{flex:1;min-width:0}
 .addrow button{width:95px;flex-shrink:0;margin:0}
+.small{font-size:12px;color:#94a3b8;text-align:center;margin-top:18px}
+#status{font-size:12px;color:#15803d;margin-top:10px;text-align:center}
 </style>
 </head>
 
@@ -73,20 +72,18 @@ button:disabled{opacity:.4;cursor:not-allowed}
 <section id="setup">
 <h3>Crear mi lista</h3>
 <p class="sub">Escribe una alternativa por línea:</p>
-<textarea id="entries" placeholder="Leer un libro&#10;Hacer ejercicio&#10;Estudiar inglés&#10;Ordenar mi escritorio"></textarea>
+<textarea id="entries" placeholder="Leer un libro&#10;Hacer ejercicio&#10;Estudiar inglés"></textarea>
 <button id="start">🎲 Guardar lista y mezclar</button>
 </section>
 
 <section id="work" hidden>
-
 <div style="display:flex;justify-content:space-between;align-items:center;margin-top:18px">
-<strong id="round">Ronda 1</strong>
+<strong id="round"></strong>
 <span id="count" class="sub"></span>
 </div>
 
 <div class="progress"><div id="bar"></div></div>
 <p class="sub">Marca cada opción al completarla:</p>
-
 <div id="list"></div>
 
 <div id="success" hidden>
@@ -103,7 +100,6 @@ button:disabled{opacity:.4;cursor:not-allowed}
 </div>
 
 <h3>📝 Editar lista original</h3>
-<p class="sub">Puedes modificar todas las alternativas.</p>
 <button class="gray" id="edit">Editar todas las opciones</button>
 <button class="red" id="reset">Eliminar toda la lista</button>
 </section>
@@ -116,37 +112,50 @@ button:disabled{opacity:.4;cursor:not-allowed}
 <button class="gray" id="cancelEdit">Cancelar</button>
 </section>
 
-<p class="small">💾 Guardado automático en este dispositivo.</p>
+<div id="status">💾 Guardado automático activado</div>
+<p class="small">Tus opciones y progreso quedan guardados en este navegador.</p>
 </main>
 
 <script>
 (function(){
 "use strict";
 
-const KEY="mi_lista_aleatoria_v4";
+const KEY="mi_lista_aleatoria_final_v1";
 let data=null;
 
 const $=id=>document.getElementById(id);
 
 function save(){
  try{
-  localStorage.setItem(KEY,JSON.stringify(data));
+  const json=JSON.stringify(data);
+  localStorage.setItem(KEY,json);
+
+  if(localStorage.getItem(KEY)!==json){
+   throw new Error("No se pudo verificar el guardado");
+  }
+
+  $("status").textContent="✓ Cambios guardados correctamente";
   return true;
  }catch(e){
-  alert("No se pudo guardar. Comprueba el almacenamiento del navegador.");
+  $("status").textContent="⚠ Error al guardar: "+e.message;
+  alert("No se pudieron guardar los cambios. No cierres esta página.");
   return false;
  }
 }
 
 function shuffle(arr,previous){
  let a=[...arr];
+
  for(let i=a.length-1;i>0;i--){
   let j=Math.floor(Math.random()*(i+1));
   [a[i],a[j]]=[a[j],a[i]];
  }
- if(previous&&a.length>1&&a.every((v,i)=>v===previous[i])){
+
+ if(previous && a.length>1 &&
+    a.every((v,i)=>v===previous[i])){
   a.push(a.shift());
  }
+
  return a;
 }
 
@@ -156,19 +165,39 @@ function show(screen){
  $("editing").hidden=screen!=="editing";
 }
 
+function valid(d){
+ return d &&
+  Array.isArray(d.original) &&
+  Array.isArray(d.order) &&
+  Array.isArray(d.checked) &&
+  d.order.length===d.checked.length &&
+  Number.isInteger(d.round) &&
+  d.round>0 &&
+  d.original.every(x=>typeof x==="string") &&
+  d.order.every(x=>typeof x==="string") &&
+  d.checked.every(x=>typeof x==="boolean") &&
+  d.order.every(x=>d.original.includes(x)) &&
+  new Set(d.original).size===d.original.length &&
+  new Set(d.order).size===d.order.length &&
+  d.original.length===d.order.length &&
+  d.original.every(x=>d.order.includes(x));
+}
+
 function start(){
- let original=$("entries").value.split("\n")
+ const original=$("entries").value.split("\n")
   .map(x=>x.trim()).filter(Boolean);
 
- if(!original.length){
+ const unique=[...new Set(original)];
+
+ if(!unique.length){
   alert("Escribe al menos una alternativa.");
   return;
  }
 
  data={
-  original,
-  order:shuffle(original),
-  checked:[],
+  original:unique,
+  order:shuffle(unique),
+  checked:unique.map(()=>false),
   round:1
  };
 
@@ -185,12 +214,11 @@ function render(){
 
   const cb=document.createElement("input");
   cb.type="checkbox";
-  cb.checked=!!data.checked[i];
+  cb.checked=data.checked[i];
 
   cb.addEventListener("change",()=>{
    data.checked[i]=cb.checked;
-   save();
-   render();
+   if(save())render();
   });
 
   const span=document.createElement("span");
@@ -199,17 +227,18 @@ function render(){
   const del=document.createElement("button");
   del.className="delete";
   del.textContent="✕";
-  del.title="Eliminar alternativa";
+  del.setAttribute("aria-label","Eliminar "+item);
 
   del.addEventListener("click",()=>{
    if(!confirm('¿Eliminar "'+item+'"?'))return;
 
-   data.original.splice(data.original.indexOf(item),1);
-   data.order.splice(i,1);
-   data.checked.splice(i,1);
+   const old={...data};
+   data.original=data.original.filter(x=>x!==item);
+   data.order=data.order.filter(x=>x!==item);
+   data.checked=data.order.map(x=>x===item?false:
+     old.checked[old.order.indexOf(x)]);
 
-   save();
-   render();
+   if(save())render();
   });
 
   row.append(cb,span,del);
@@ -233,7 +262,7 @@ function add(){
 
  if(!item)return alert("Escribe una alternativa.");
  if(data.original.includes(item)){
-  return alert("Esa alternativa ya existe.");
+  return alert("Esta alternativa ya existe.");
  }
 
  data.original.push(item);
@@ -260,23 +289,23 @@ function editAll(){
 }
 
 function saveEdit(){
- const updated=$("editEntries").value.split("\n")
-  .map(x=>x.trim()).filter(Boolean);
+ const updated=[...new Set($("editEntries").value
+  .split("\n").map(x=>x.trim()).filter(Boolean))];
 
- if(!updated.length)return alert("Debe quedar al menos una opción.");
+ if(!updated.length)return alert("Agrega al menos una opción.");
 
+ const oldOrder=data.order;
+ const oldChecked=data.checked;
  const states=new Map();
- data.order.forEach((x,i)=>states.set(x,!!data.checked[i]));
 
- const old=data.order;
+ oldOrder.forEach((x,i)=>states.set(x,oldChecked[i]));
 
  data.original=updated;
  data.order=[
-  ...old.filter(x=>updated.includes(x)),
-  ...updated.filter(x=>!old.includes(x))
+  ...oldOrder.filter(x=>updated.includes(x)),
+  ...updated.filter(x=>!oldOrder.includes(x))
  ];
-
- data.checked=data.order.map(x=>states.get(x)||false);
+ data.checked=data.order.map(x=>states.get(x)===true);
 
  if(save())render();
 }
@@ -288,6 +317,28 @@ function reset(){
  data=null;
  show("setup");
  $("entries").value="";
+ $("status").textContent="Lista eliminada";
+}
+
+function restore(){
+ try{
+  const stored=localStorage.getItem(KEY);
+  if(!stored)return false;
+
+  const parsed=JSON.parse(stored);
+
+  if(!valid(parsed)){
+   $("status").textContent="⚠ Los datos guardados no son válidos.";
+   return false;
+  }
+
+  data=parsed;
+  render();
+  return true;
+ }catch(e){
+  $("status").textContent="⚠ No se pudieron recuperar los datos.";
+  return false;
+ }
 }
 
 $("start").addEventListener("click",start);
@@ -303,25 +354,9 @@ $("saveEdit").addEventListener("click",saveEdit);
 $("cancelEdit").addEventListener("click",render);
 $("reset").addEventListener("click",reset);
 
-try{
- const stored=localStorage.getItem(KEY);
- if(stored){
-  const d=JSON.parse(stored);
-
-  if(d&&Array.isArray(d.original)&&
-     Array.isArray(d.order)&&
-     Array.isArray(d.checked)&&
-     d.order.length===d.checked.length&&
-     Number.isInteger(d.round)&&
-     d.original.every(x=>typeof x==="string")&&
-     d.order.every(x=>typeof x==="string")&&
-     d.checked.every(x=>typeof x==="boolean")){
-   data=d;
-   render();
-  }
- }
-}catch(e){
- data=null;
+// Recuperar automáticamente al abrir la aplicación.
+if(!restore()){
+ show("setup");
 }
 
 })();
