@@ -1,0 +1,23 @@
+
+<!DOCTYPE html>
+<html>
+<body style="font-family:Arial;padding:25px">
+<h3>Prueba de almacenamiento</h3>
+<button onclick="probar()">Probar guardado</button>
+<p id="resultado"></p>
+<script>
+function probar(){
+ try {
+  localStorage.setItem("prueba","funciona");
+  let x=localStorage.getItem("prueba");
+  document.getElementById("resultado").textContent =
+    x==="funciona" ? "¡Guardado correctamente!" :
+    "No se pudo recuperar el dato.";
+ } catch(e) {
+  document.getElementById("resultado").textContent =
+    "Error: "+e.name+" - "+e.message;
+ }
+}
+</script>
+</body>
+</html>
