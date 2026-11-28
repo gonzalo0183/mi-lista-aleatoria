@@ -1,0 +1,37 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prueba de almacenamiento</title>
+</head>
+<body style="font-family:Arial;padding:25px">
+<h2>Prueba de almacenamiento</h2>
+<button onclick="guardar()">1. Guardar dato</button>
+<button onclick="leer()">2. Recuperar dato</button>
+<p id="resultado">Esperando prueba...</p>
+
+<script>
+function guardar(){
+ try {
+  localStorage.setItem("prueba_persistente","Mi dato guardado");
+  document.getElementById("resultado").textContent =
+   "Guardado correctamente.";
+ } catch(e) {
+  document.getElementById("resultado").textContent =
+   "ERROR: "+e.name+" - "+e.message;
+ }
+}
+function leer(){
+ try {
+  document.getElementById("resultado").textContent =
+   "Resultado: "+localStorage.getItem("prueba_persistente");
+ } catch(e) {
+  document.getElementById("resultado").textContent =
+   "ERROR: "+e.name+" - "+e.message;
+ }
+}
+</script>
+</body>
+</html>
