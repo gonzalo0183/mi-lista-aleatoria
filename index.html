@@ -1,23 +1,239 @@
 
 <!DOCTYPE html>
-<html>
-<body style="font-family:Arial;padding:25px">
-<h3>Prueba de almacenamiento</h3>
-<button onclick="probar()">Probar guardado</button>
-<p id="resultado"></p>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mi Lista Aleatoria</title>
+<style>
+body{font-family:Arial;background:#f1f5f9;margin:0;padding:18px;color:#172033}
+main{background:white;padding:20px;border-radius:18px;max-width:480px;margin:auto}
+h2{margin-top:0}
+textarea,input{box-sizing:border-box;width:100%;padding:12px;border:1px solid #ccc;border-radius:10px;font-size:16px}
+button{width:100%;padding:14px;margin-top:10px;border:0;border-radius:10px;background:#1d4ed8;color:white;font-size:16px;font-weight:bold}
+.gray{background:#e2e8f0;color:#172033}
+.red{background:#fee2e2;color:#991b1b}
+.item{display:flex;align-items:center;gap:10px;padding:13px 0;border-bottom:1px solid #eee}
+.item input{width:22px;height:22px}
+.item span{flex:1;overflow-wrap:anywhere}
+.item button{width:38px;margin:0;padding:8px;background:#fee2e2;color:#991b1b}
+.done span{text-decoration:line-through;color:#999}
+.progress{height:9px;background:#ddd;border-radius:20px;margin:12px 0}
+#bar{height:9px;background:#16a34a;border-radius:20px;width:0}
+.small{font-size:13px;color:#64748b}
+</style>
+</head>
+<body>
+<main>
+<h2>🎲 Mi Lista Aleatoria</h2>
+<p class="small">Tu lista personal de opciones</p>
+
+<section id="setup">
+<h3>Crear lista</h3>
+<textarea id="entries" rows="7" placeholder="Una opción por línea"></textarea>
+<button id="start">🎲 Guardar y mezclar</button>
+</section>
+
+<section id="work" hidden>
+<p><b id="round"></b> <span id="count" class="small"></span></p>
+<div class="progress"><div id="bar"></div></div>
+<p class="small">Marca cada opción al completarla:</p>
+<div id="list"></div>
+<p id="success" hidden>🎉 ¡Completaste todas las opciones!</p>
+
+<button id="again" disabled>🔀 Volver a randomizar</button>
+
+<h3>➕ Agregar alternativa</h3>
+<input id="newItem" placeholder="Escribe una nueva opción">
+<button id="add">Agregar</button>
+
+<button class="gray" id="edit">Editar lista original</button>
+<button class="red" id="reset">Eliminar toda la lista</button>
+</section>
+
+<section id="editing" hidden>
+<h3>Editar alternativas</h3>
+<textarea id="editEntries" rows="8"></textarea>
+<button id="saveEdit">Guardar cambios</button>
+<button class="gray" id="cancelEdit">Cancelar</button>
+</section>
+</main>
+
 <script>
-function probar(){
- try {
-  localStorage.setItem("prueba","funciona");
-  let x=localStorage.getItem("prueba");
-  document.getElementById("resultado").textContent =
-    x==="funciona" ? "¡Guardado correctamente!" :
-    "No se pudo recuperar el dato.";
- } catch(e) {
-  document.getElementById("resultado").textContent =
-    "Error: "+e.name+" - "+e.message;
- }
+(function(){
+"use strict";
+
+const KEY="lista_aleatoria_segura_v3";
+let data=null;
+
+const $=id=>document.getElementById(id);
+
+function save(){
+ try{localStorage.setItem(KEY,JSON.stringify(data));}
+ catch(e){alert("No se pudo guardar la lista.");}
 }
+
+function shuffle(arr,previous){
+ let a=[...arr];
+ for(let i=a.length-1;i>0;i--){
+  let j=Math.floor(Math.random()*(i+1));
+  [a[i],a[j]]=[a[j],a[i]];
+ }
+ if(previous && a.length>1 &&
+    a.every((v,i)=>v===previous[i])){
+  a.push(a.shift());
+ }
+ return a;
+}
+
+function show(screen){
+ $("setup").hidden=screen!=="setup";
+ $("work").hidden=screen!=="work";
+ $("editing").hidden=screen!=="editing";
+}
+
+function start(){
+ let original=$("entries").value.split("\n")
+  .map(x=>x.trim()).filter(Boolean);
+
+ if(!original.length){
+  alert("Escribe al menos una alternativa.");
+  return;
+ }
+
+ data={original,order:shuffle(original),checked:[],round:1};
+ save();
+ render();
+}
+
+function render(){
+ show("work");
+ $("list").innerHTML="";
+
+ data.order.forEach((item,i)=>{
+  let row=document.createElement("div");
+  row.className="item"+(data.checked[i]?" done":"");
+
+  let cb=document.createElement("input");
+  cb.type="checkbox";
+  cb.checked=!!data.checked[i];
+
+  cb.addEventListener("change",()=>{
+   data.checked[i]=cb.checked;
+   save();
+   render();
+  });
+
+  let span=document.createElement("span");
+  span.textContent=item;
+
+  let del=document.createElement("button");
+  del.textContent="✕";
+  del.title="Eliminar";
+  del.addEventListener("click",()=>{
+   if(!confirm("¿Eliminar "+item+"?"))return;
+   data.original.splice(data.original.indexOf(item),1);
+   data.order.splice(i,1);
+   data.checked.splice(i,1);
+   save();render();
+  });
+
+  row.append(cb,span,del);
+  $("list").appendChild(row);
+ });
+
+ let total=data.order.length;
+ let completed=data.checked.filter(Boolean).length;
+ let finished=total>0&&completed===total;
+
+ $("round").textContent="Ronda "+data.round;
+ $("count").textContent=completed+" de "+total;
+ $("bar").style.width=(total?completed/total*100:0)+"%";
+ $("success").hidden=!finished;
+ $("again").disabled=!finished;
+}
+
+function add(){
+ let item=$("newItem").value.trim();
+ if(!item)return alert("Escribe una alternativa.");
+ if(data.original.includes(item))return alert("Esa opción ya existe.");
+
+ data.original.push(item);
+ data.order.push(item);
+ data.checked.push(false);
+ $("newItem").value="";
+ save();render();
+}
+
+function newRound(){
+ if(!data.checked.every(Boolean))return;
+ let old=data.order;
+ data.order=shuffle(data.original,old);
+ data.checked=data.order.map(()=>false);
+ data.round++;
+ save();render();
+}
+
+function editAll(){
+ $("editEntries").value=data.original.join("\n");
+ show("editing");
+}
+
+function saveEdit(){
+ let updated=$("editEntries").value.split("\n")
+  .map(x=>x.trim()).filter(Boolean);
+ if(!updated.length)return alert("Agrega al menos una opción.");
+
+ let states=new Map();
+ data.order.forEach((x,i)=>states.set(x,!!data.checked[i]));
+ let old=data.order;
+
+ data.original=updated;
+ data.order=[
+  ...old.filter(x=>updated.includes(x)),
+  ...updated.filter(x=>!old.includes(x))
+ ];
+ data.checked=data.order.map(x=>states.get(x)||false);
+
+ save();render();
+}
+
+function reset(){
+ if(!confirm("¿Eliminar toda la lista?"))return;
+ localStorage.removeItem(KEY);
+ data=null;
+ show("setup");
+ $("entries").value="";
+}
+
+$("start").addEventListener("click",start);
+$("again").addEventListener("click",newRound);
+$("add").addEventListener("click",add);
+$("newItem").addEventListener("keydown",e=>{
+ if(e.key==="Enter")add();
+});
+$("edit").addEventListener("click",editAll);
+$("saveEdit").addEventListener("click",saveEdit);
+$("cancelEdit").addEventListener("click",render);
+$("reset").addEventListener("click",reset);
+
+try{
+ let stored=localStorage.getItem(KEY);
+ if(stored){
+  let d=JSON.parse(stored);
+  if(d&&Array.isArray(d.original)&&
+     Array.isArray(d.order)&&Array.isArray(d.checked)&&
+     d.order.length===d.checked.length&&
+     Number.isInteger(d.round)){
+   data=d;
+   render();
+  }
+ }
+}catch(e){
+ data=null;
+}
+
+})();
 </script>
 </body>
 </html>
